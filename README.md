@@ -5,6 +5,10 @@ value you can render, cache, or publish with a type- and CI-level guarantee — 
 a deterministic **`Finding[]`** explaining why it can't be. One boundary, two
 exits.
 
+```sh
+deno add jsr:@bounded-systems/lone
+```
+
 ```ts
 const result = await lone.bless(rootEl, policy);
 
@@ -132,5 +136,5 @@ conformance). New in **0.2.0** (additive; opt-in for `^0.1` consumers).
 
 ```sh
 deno task test     # contract-first test suite
-deno task check    # types + lint
+deno task check    # types
 ```
