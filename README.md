@@ -99,6 +99,9 @@ export function bless<T extends Element>(
 ): Promise<BlessResult<T>>;
 ```
 
+The four `BlessPolicy` options are planned. The code does not read them yet: any
+finding fails the blessing.
+
 ## What Lone is / isn't
 
 - ✅ A small library that validates a DOM subtree and returns deterministic
