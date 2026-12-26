@@ -37,6 +37,9 @@ const INVALID_SUBJECT_CODE = "LONE_ENGINE_INVALID_SUBJECT";
 /** The OpenSSF Scorecard score at/above which `integrity.scorecard` is `met`. */
 const SCORECARD_THRESHOLD = 7.0;
 
+/** The ASVS level the compact claim names ("OWASP ASVS 5.0 Level 2"). */
+const ASVS_CLAIM_LEVEL = 2;
+
 export type CriterionStatus = "met" | "unmet" | "not-assessed";
 
 /** A criterion plus the verdict reached for it. */
@@ -209,9 +212,17 @@ const EXTERNAL_EVALUATORS: Record<
   "security.asvs": (e) => {
     const v = e.asvs;
     if (!v) return notAssessed("no OWASP ASVS attestation supplied");
-    if (v.achievedLevel < v.targetLevel) {
+    // The compact claim names "OWASP ASVS 5.0 Level 2": require a 5.x
+    // version and at least that level, regardless of the caller's own target.
+    if (!v.version.startsWith("5.")) {
       return unmet(
-        `ASVS Level ${v.achievedLevel} below target L${v.targetLevel}`,
+        `ASVS ${v.version} is not ASVS 5.x; the claim names ASVS 5.0`,
+      );
+    }
+    const required = Math.max(v.targetLevel, ASVS_CLAIM_LEVEL);
+    if (v.achievedLevel < required) {
+      return unmet(
+        `ASVS Level ${v.achievedLevel} below required L${required}`,
       );
     }
     // Level reached — but a self-graded ASVS attestation never gates the claim.

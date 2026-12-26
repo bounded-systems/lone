@@ -200,6 +200,32 @@ Deno.test("conformance - ASVS below target level is unmet", async () => {
   assertEquals(report.conformant, false);
 });
 
+Deno.test("conformance - ASVS Level 1 with targetLevel 1 never yields the Level 2 claim", async () => {
+  const lone = await loneOf(CLEAN_SUBJECT);
+  const report = conformance(lone, {
+    ...FULL_EVIDENCE,
+    asvs: { achievedLevel: 1, targetLevel: 1, verifiedBy: "x" },
+  });
+
+  const asvs = report.results.find((r) => r.id === "security.asvs");
+  assertEquals(asvs?.status, "unmet");
+  assertEquals(report.conformant, false);
+  assert(report.claim !== COMPACT_CLAIM);
+});
+
+Deno.test("conformance - ASVS from a version other than 5.x is unmet", async () => {
+  const lone = await loneOf(CLEAN_SUBJECT);
+  const report = conformance(lone, {
+    ...FULL_EVIDENCE,
+    asvs: { version: "4.0.3", achievedLevel: 2, verifiedBy: "x" },
+  });
+
+  const asvs = report.results.find((r) => r.id === "security.asvs");
+  assertEquals(asvs?.status, "unmet");
+  assertEquals(report.conformant, false);
+  assert(report.claim !== COMPACT_CLAIM);
+});
+
 Deno.test("conformance - known critical vuln fails the no-vulns criterion", async () => {
   const lone = await loneOf(CLEAN_SUBJECT);
   const report = conformance(lone, {
