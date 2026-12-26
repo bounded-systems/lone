@@ -30,6 +30,40 @@ Deno.test("validateKeyboardAccessible - flags non-tabbable interactive elements"
   assertEquals(codes.includes("LONE_KEYBOARD_NOT_FOCUSABLE"), true);
 });
 
+Deno.test("validateKeyboardAccessible - natively disabled button is not flagged as unfocusable", () => {
+  // <button disabled>Save</button> from the DOM adapter: "" becomes true.
+  const node: SemanticNodeType = {
+    type: "button",
+    role: "button",
+    props: { disabled: true },
+    children: [],
+  };
+
+  const codes = validateKeyboardAccessible(node).map((f) => f.code);
+
+  assertEquals(codes.includes("LONE_KEYBOARD_NOT_FOCUSABLE"), false);
+});
+
+Deno.test("validateKeyboardAccessible - aria-disabled control stays focusable and keeps its checks", () => {
+  const node: SemanticNodeType = {
+    type: "div",
+    role: "button",
+    props: {
+      tabIndex: 0,
+      "aria-disabled": "true",
+      focusVisible: false,
+      keyboardHandlers: ["Enter", "Space"],
+    },
+    children: [],
+  };
+
+  const codes = validateKeyboardAccessible(node).map((f) => f.code);
+
+  assertEquals(codes.includes("LONE_KEYBOARD_NOT_FOCUSABLE"), false);
+  // Still focusable, so the focus-indicator check still applies to it.
+  assertEquals(codes.includes("LONE_KEYBOARD_MISSING_FOCUS_INDICATOR"), true);
+});
+
 Deno.test("validateKeyboardAccessible - requires tabindex for custom interactive elements", () => {
   const node: SemanticNodeType = {
     type: "div",
