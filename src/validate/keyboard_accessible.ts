@@ -39,6 +39,15 @@ const NATIVE_INTERACTIVE_TYPES = new Set([
   "tab",
 ]);
 
+// HTML elements whose `disabled` attribute removes them from the tab order.
+const NATIVE_DISABLEABLE_TYPES = new Set([
+  "button",
+  "input",
+  "select",
+  "textarea",
+  "option",
+]);
+
 const WIDGET_ROLES = new Set([
   "listbox",
   "menu",
@@ -177,7 +186,8 @@ function validateFocusable(
         });
       }
 
-      if (!isFocusable(node)) {
+      // A natively disabled control is out of the tab order by design.
+      if (!isNativelyDisabled(node) && !isFocusable(node)) {
         findings.push({
           code: "LONE_KEYBOARD_NOT_FOCUSABLE",
           path: currentPath,
@@ -364,19 +374,20 @@ function getTabIndex(props?: Record<string, unknown>): number | null {
   return null;
 }
 
-function isDisabled(node: SemanticNodeType): boolean {
+// aria-disabled is deliberately NOT here: an aria-disabled control stays in the
+// tab order, so it is judged focusable like any other control.
+function hasDisabledAttribute(node: SemanticNodeType): boolean {
   const props = node.props ?? {};
-  if (props.disabled === true || props["aria-disabled"] === true) {
-    return true;
-  }
-  if (props.disabled === "true" || props["aria-disabled"] === "true") {
-    return true;
-  }
-  return false;
+  return props.disabled === true || props.disabled === "true";
+}
+
+/** A form control the HTML `disabled` attribute really takes out of focus. */
+function isNativelyDisabled(node: SemanticNodeType): boolean {
+  return NATIVE_DISABLEABLE_TYPES.has(node.type) && hasDisabledAttribute(node);
 }
 
 function isFocusable(node: SemanticNodeType): boolean {
-  if (isDisabled(node)) {
+  if (hasDisabledAttribute(node)) {
     return false;
   }
 
